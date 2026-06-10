@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الغرفة الوطنية للفلاحة — Répertoire des 69 Wilayas</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --green:#006233;--green2:#008045;--gold:#C8960C;--gold2:#E8B522;
+  --dark:#0D1B0F;--light:#F5F8F5;--border:#C5D8C5;--text:#1A2E1A;
+  --muted:#5A7A5A;--navy:#1A3A6A;--navy2:#2A5A9A;
+  --teal:#0A5F55;--teal2:#0A8075;--red2:#7A1515;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Cairo',sans-serif;background:var(--light);color:var(--text);}
+
+header{background:linear-gradient(135deg,var(--dark) 0%,#0A2A0A 55%,#112211 100%);color:#fff;position:sticky;top:0;z-index:1000;box-shadow:0 4px 20px rgba(0,0,0,.5);}
+.htop{display:flex;align-items:center;gap:14px;padding:9px 18px;border-bottom:2px solid var(--green);}
+.flag{display:flex;height:34px;border-radius:4px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.4);flex-shrink:0;}
+.fg{background:var(--green);width:26px;}
+.fw{background:#fff;width:26px;display:flex;align-items:center;justify-content:center;}
+.fw svg{width:18px;}
+.htx{flex:1;}
+.har{font-family:'Amiri',serif;font-size:1.05rem;color:var(--gold2);line-height:1.2;}
+.hfr{font-size:.73rem;color:rgba(255,255,255,.55);letter-spacing:.04em;text-transform:uppercase;}
+#srch{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#fff;padding:6px 11px;font-family:'Cairo',sans-serif;font-size:.85rem;width:220px;outline:none;transition:.2s;}
+#srch::placeholder{color:rgba(255,255,255,.35);}
+#srch:focus{background:rgba(255,255,255,.14);border-color:var(--gold2);}
+.chips{display:flex;gap:8px;padding:5px 18px;font-size:.73rem;color:rgba(255,255,255,.48);background:rgba(0,0,0,.27);flex-wrap:wrap;align-items:center;}
+.chips b{color:var(--gold2);}
+.ntabs{display:flex;background:rgba(0,0,0,.28);border-top:1px solid rgba(255,255,255,.07);}
+.nt{padding:6px 16px;font-family:'Cairo',sans-serif;font-size:.77rem;font-weight:600;color:rgba(255,255,255,.48);cursor:pointer;border:none;background:none;border-bottom:3px solid transparent;transition:.2s;letter-spacing:.03em;}
+.nt:hover{color:rgba(255,255,255,.82);}
+.nt.on{color:var(--gold2);border-bottom-color:var(--gold2);}
+
+.layout{display:grid;grid-template-columns:290px 1fr;height:calc(100vh - 94px);}
+
+/* SIDEBAR */
+.sb{background:#fff;border-right:2px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+.sbh{padding:8px 12px;background:var(--green);color:#fff;font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+#cb{background:var(--gold2);color:var(--dark);border-radius:20px;padding:2px 8px;font-size:.7rem;font-weight:700;}
+.rf{display:flex;gap:3px;padding:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);flex-shrink:0;}
+.rb{background:#EEF4EE;border:1px solid var(--border);border-radius:10px;padding:2px 7px;font-family:'Cairo',sans-serif;font-size:.67rem;cursor:pointer;color:var(--muted);transition:.12s;}
+.rb:hover,.rb.on{background:var(--green);color:#fff;border-color:var(--green);}
+#wl{overflow-y:auto;flex:1;}
+.wi{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;border-bottom:1px solid #EEF4EE;transition:.12s;}
+.wi:hover{background:#F0F8F0;}
+.wi.act{background:#E8F5E8;border-left:4px solid var(--green);}
+.wc{background:var(--green);color:#fff;font-size:.67rem;font-weight:700;width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.wi.act .wc{background:var(--gold);color:var(--dark);}
+.wi.new69 .wc{background:var(--navy);} 
+.wif{flex:1;min-width:0;}
+.wn{font-size:.83rem;font-weight:600;}
+.wr{font-size:.67rem;color:var(--muted);}
+.wp{font-size:.67rem;color:var(--muted);text-align:right;white-space:nowrap;}
+.nr{padding:14px;text-align:center;color:var(--muted);font-size:.78rem;}
+
+/* DETAIL */
+.det{overflow-y:auto;background:var(--light);}
+.din{padding:17px;max-width:1060px;}
+
+/* WELCOME */
+.wlc{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:38px;text-align:center;color:var(--muted);}
+.wlc h2{font-family:'Amiri',serif;font-size:1.6rem;color:var(--green);margin-bottom:8px;}
+.wlc p{font-size:.83rem;line-height:1.7;max-width:420px;}
+.wg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:18px;max-width:660px;}
+.ws{background:#fff;border:1px solid var(--border);border-radius:7px;padding:10px;text-align:center;}
+.wsv{font-size:1.05rem;font-weight:700;color:var(--green);}
+.wsl{font-size:.68rem;color:var(--muted);margin-top:2px;}
+
+/* TITLE BAR */
+.tb{display:flex;align-items:flex-start;gap:12px;margin-bottom:13px;background:var(--green);color:#fff;padding:12px 15px;border-radius:9px;box-shadow:0 4px 14px rgba(0,98,51,.24);}
+.tb.new69{background:linear-gradient(90deg,var(--navy),#1E4A90);}
+.tc{background:var(--gold);color:var(--dark);font-size:1.35rem;font-weight:700;width:50px;height:50px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.tb.new69 .tc{background:var(--gold2);}
+.ttx h1{font-size:1.25rem;font-weight:700;}
+.ttar{font-family:'Amiri',serif;font-size:.92rem;opacity:.85;}
+.tsub{font-size:.73rem;opacity:.6;margin-top:2px;}
+.badge-new{display:inline-block;background:var(--gold2);color:var(--dark);font-size:.65rem;font-weight:700;border-radius:4px;padding:1px 7px;margin-left:8px;vertical-align:middle;}
+
+/* STATS ROW */
+.sr{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-bottom:13px;}
+.sc{background:#fff;border-radius:7px;padding:10px 12px;border:1px solid var(--border);box-shadow:0 2px 5px rgba(0,0,0,.04);}
+.sl{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;}
+.sv{font-size:.95rem;font-weight:700;color:var(--green);}
+.su{font-size:.63rem;color:var(--muted);margin-top:1px;}
+.gp{display:inline-flex;background:#E8F5E8;border:1px solid var(--border);border-radius:18px;padding:2px 8px;font-size:.7rem;color:var(--green);font-weight:600;font-family:monospace;}
+
+/* MAP */
+.mr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+@media(max-width:820px){.mr{grid-template-columns:1fr;}}
+#wmap{height:255px;border-radius:7px;border:2px solid var(--border);}
+#nmap{height:calc(100vh - 94px);width:100%;}
+
+/* SECTION CARDS */
+.sk{background:#fff;border-radius:8px;border:1px solid var(--border);box-shadow:0 2px 7px rgba(0,0,0,.04);margin-bottom:11px;overflow:hidden;}
+.sh{color:#fff;padding:7px 12px;font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;gap:5px;}
+.sg{background:linear-gradient(90deg,var(--green),var(--green2));}
+.sgd{background:linear-gradient(90deg,var(--gold),var(--gold2));color:var(--dark)!important;}
+.sn{background:linear-gradient(90deg,var(--navy),var(--navy2));}
+.st{background:linear-gradient(90deg,var(--teal),var(--teal2));}
+.sr2{background:linear-gradient(90deg,var(--red2),#A02020);}
+
+/* TABLE */
+.ct{width:100%;border-collapse:collapse;}
+.ct tr:nth-child(even) td{background:#F8FCF8;}
+.ct td{padding:6px 11px;font-size:.78rem;border-bottom:1px solid #EEF4EE;vertical-align:middle;}
+.ct td:first-child{font-weight:600;color:var(--muted);width:34%;white-space:nowrap;font-size:.74rem;}
+
+/* FIELDS */
+.ef{background:transparent;border:none;border-bottom:1px dashed #BDD0BD;font-family:'Cairo',sans-serif;font-size:.78rem;color:var(--text);width:100%;padding:2px 3px;outline:none;min-width:130px;transition:.18s;}
+.ef:focus{border-bottom:2px solid var(--green);background:#F0FCF0;border-radius:3px;}
+.ef.emp{color:#AABBA0;font-style:italic;}
+
+/* ARRAY LISTS */
+.lh{background:#EEF8EE;padding:5px 10px;font-size:.65rem;font-weight:700;color:var(--green);letter-spacing:.04em;text-transform:uppercase;display:grid;gap:5px;}
+.lr{display:grid;gap:5px;padding:6px 10px;border-bottom:1px solid #EEF4EE;align-items:center;}
+.lr:hover{background:#F8FCF8;}
+.db{background:none;border:none;color:#CC4444;cursor:pointer;font-size:.88rem;padding:0;line-height:1;}
+.db:hover{color:#FF0000;}
+.ab{display:inline-flex;align-items:center;gap:4px;margin:7px 11px;background:#fff;color:var(--green);border:1.5px solid var(--green);border-radius:5px;padding:4px 10px;font-family:'Cairo',sans-serif;font-size:.72rem;font-weight:600;cursor:pointer;transition:.15s;}
+.ab:hover{background:#EEF8EE;}
+.el{padding:10px 12px;color:#B0C8B0;font-style:italic;font-size:.76rem;text-align:center;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:5px;font-family:'Cairo',sans-serif;font-size:.74rem;font-weight:600;cursor:pointer;border:none;transition:.18s;}
+.bg{background:var(--green);color:#fff;}.bg:hover{background:var(--green2);}
+.bo{background:var(--gold);color:var(--dark);}.bo:hover{background:var(--gold2);}
+.bl{background:#fff;color:var(--green);border:1.5px solid var(--green);}.bl:hover{background:#EEF8EE;}
+.bn{background:var(--navy);color:#fff;}.bn:hover{background:var(--navy2);}
+.eb{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.fillbar{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:7px;padding:9px 13px;margin-bottom:12px;}
+
+/* PROGRESS */
+.pb{background:#E0EEE0;border-radius:3px;height:5px;overflow:hidden;}
+.pf{background:var(--green);height:100%;border-radius:3px;transition:.4s;}
+
+/* TOAST */
+#toast{position:fixed;bottom:15px;right:15px;background:var(--green);color:#fff;padding:8px 14px;border-radius:7px;font-size:.76rem;font-weight:700;z-index:9999;opacity:0;transition:.28s;pointer-events:none;}
+
+/* STATS TAB */
+.stab{padding:20px;overflow-y:auto;height:calc(100vh - 94px);}
+.stab-in{max-width:1040px;margin:0 auto;}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:#F0F4F0;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--green);}
+
+@media print{
+  header,.sb,.eb,.ntabs,.rf,#wmap,.ab,.db,#toast{display:none!important;}
+  .layout{display:block;}
+  .det{overflow:visible;}
+  .mr{grid-template-columns:1fr;}
+  .sk{break-inside:avoid;margin-bottom:7px;}
+  .sr{grid-template-columns:repeat(5,1fr);}
+  body{font-size:10.5px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="htop">
+    <div class="flag">
+      <div class="fg"></div>
+      <div class="fw">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 10 A12 12 0 1 0 22 30 A9 9 0 1 1 22 10Z" fill="#CC2222"/>
+          <polygon points="20,9 21.5,14 26.5,14 22.5,17 24,22 20,19 16,22 17.5,17 13.5,14 18.5,14" fill="#CC2222"/>
+        </svg>
+      </div>
+    </div>
+    <div class="htx">
+      <div class="har">الغرفة الوطنية للفلاحة — الجمهورية الجزائرية الديمقراطية الشعبية</div>
+      <div class="hfr">Chambre Nationale d'Agriculture — République Algérienne Démocratique et Populaire</div>
+    </div>
+    <input id="srch" type="text" placeholder="🔍  Rechercher une wilaya...">
+  </div>
+  <div class="chips">
+    🗺 Superficie : <b>2 381 741 km²</b> &nbsp;|&nbsp;
+    👥 Population : <b>~46,7 M hab.</b> &nbsp;|&nbsp;
+    🌿 SAU nationale : <b>~8,5 M ha</b> &nbsp;|&nbsp;
+    🏛 Wilayas : <b>69</b> (loi n°26-06 du 4 avril 2026) &nbsp;|&nbsp;
+    🏘 Communes : <b>1 541</b>
+  </div>
+  <div class="ntabs">
+    <button class="nt on" id="t-w" onclick="stab('w')">📋 Répertoire (69 Wilayas)</button>
+    <button class="nt" id="t-n" onclick="stab('n')">🗺 Carte Nationale</button>
+    <button class="nt" id="t-s" onclick="stab('s')">📊 Statistiques</button>
+    <button class="nt" onclick="xExcelAll()" title="Exporter les 69 wilayas en Excel" style="margin-left:auto">📥 Export Excel</button>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<!-- TAB WILAYAS -->
+<div id="tv-w" class="layout">
+  <aside class="sb">
+    <div class="sbh">Liste des 69 Wilayas <span id="cb">69</span></div>
+    <div class="rf" id="rf"></div>
+    <div id="wl"></div>
+  </aside>
+  <section class="det" id="det">
+    <div class="wlc" id="wlc">
+      <div style="font-size:3.2rem;opacity:.32;margin-bottom:10px">🌿</div>
+      <h2>الغرفة الوطنية للفلاحة</h2>
+      <p>Répertoire des 69 wilayas d'Algérie — fiches agricoles, institutionnelles et économiques. Sélectionnez une wilaya dans la liste.</p>
+      <p style="font-size:.72rem;margin-top:8px;color:#9AB09A">Les 11 nouvelles wilayas (loi 26-06 / 2026) sont marquées en <span style="background:var(--navy);color:#fff;border-radius:3px;padding:1px 5px;font-size:.68rem">bleu</span>.</p>
+      <div class="wg" id="wg"></div>
+    </div>
+    <div class="din" id="dc" style="display:none"></div>
+  </section>
+</div>
+
+<!-- TAB CARTE -->
+<div id="tv-n" style="display:none;height:calc(100vh - 94px);">
+  <div id="nmap"></div>
+</div>
+
+<!-- TAB STATS -->
+<div id="tv-s" class="stab" style="display:none;">
+  <div class="stab-in" id="sc"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   DONNÉES — 69 WILAYAS (Loi 26-06 / 2026)
+   Les walis : champs laissés vides pour saisie
+═══════════════════════════════════════ */
+const WS=[
+/* ── WILAYAS HISTORIQUES (1-48) ── */
+{c:1,  n:"Adrar",              a:"أدرار",           cl:"Adrar",              r:"Grand Sud",   s:427968, sau:320000, p:472065,  d:11,co:28, lat:27.8739,lng:0.2839,  nw:false},
+{c:2,  n:"Chlef",              a:"الشلف",            cl:"Chlef",              r:"Nord",        s:4791,   sau:176000, p:1063622, d:13,co:35, lat:36.1654,lng:1.3347,  nw:false},
+{c:3,  n:"Laghouat",           a:"الأغواط",          cl:"Laghouat",           r:"Hauts-Pl.",   s:25057,  sau:142000, p:571503,  d:11,co:24, lat:33.8000,lng:2.8650,  nw:false},
+{c:4,  n:"Oum El Bouaghi",     a:"أم البواقي",       cl:"Oum El Bouaghi",     r:"Nord-Est",    s:6768,   sau:420000, p:706671,  d:13,co:29, lat:35.8770,lng:7.1140,  nw:false},
+{c:5,  n:"Batna",              a:"باتنة",            cl:"Batna",              r:"Nord-Est",    s:12038,  sau:560000, p:1228061, d:21,co:61, lat:35.5560,lng:6.1742,  nw:false},
+{c:6,  n:"Béjaïa",             a:"بجاية",            cl:"Béjaïa",             r:"Nord",        s:3261,   sau:132000, p:1002850, d:19,co:52, lat:36.7525,lng:5.0564,  nw:false},
+{c:7,  n:"Biskra",             a:"بسكرة",            cl:"Biskra",             r:"Sud-Est",     s:21671,  sau:320000, p:873184,  d:12,co:33, lat:34.8500,lng:5.7333,  nw:false},
+{c:8,  n:"Béchar",             a:"بشار",             cl:"Béchar",             r:"Sud-Ouest",   s:162200, sau:18000,  p:284666,  d:8, co:17, lat:31.6165,lng:2.2167,  nw:false},
+{c:9,  n:"Blida",              a:"البليدة",          cl:"Blida",              r:"Nord",        s:1696,   sau:66000,  p:966000,  d:9, co:26, lat:36.4703,lng:2.8277,  nw:false},
+{c:10, n:"Bouira",             a:"البويرة",          cl:"Bouira",             r:"Nord",        s:4439,   sau:163000, p:740376,  d:11,co:45, lat:36.3731,lng:3.9017,  nw:false},
+{c:11, n:"Tamanrasset",        a:"تمنراست",          cl:"Tamanrasset",        r:"Grand Sud",   s:556185, sau:8000,   p:200239,  d:3, co:5,  lat:22.7850,lng:5.5228,  nw:false},
+{c:12, n:"Tébessa",            a:"تبسة",             cl:"Tébessa",            r:"Nord-Est",    s:13878,  sau:640000, p:722532,  d:12,co:28, lat:35.4047,lng:8.1256,  nw:false},
+{c:13, n:"Tlemcen",            a:"تلمسان",           cl:"Tlemcen",            r:"Nord-Ouest",  s:9061,   sau:340000, p:1009000, d:20,co:53, lat:34.8828,lng:1.3153,  nw:false},
+{c:14, n:"Tiaret",             a:"تيارت",            cl:"Tiaret",             r:"Hauts-Pl.",   s:20673,  sau:950000, p:907484,  d:14,co:42, lat:35.3706,lng:1.3217,  nw:false},
+{c:15, n:"Tizi Ouzou",         a:"تيزي وزو",         cl:"Tizi Ouzou",         r:"Nord",        s:3568,   sau:115000, p:1132000, d:21,co:67, lat:36.7117,lng:4.0456,  nw:false},
+{c:16, n:"Alger",              a:"الجزائر",          cl:"Alger",              r:"Nord",        s:1190,   sau:12000,  p:3518000, d:13,co:57, lat:36.7372,lng:3.0860,  nw:false},
+{c:17, n:"Djelfa",             a:"الجلفة",           cl:"Djelfa",             r:"Hauts-Pl.",   s:32256,  sau:820000, p:1539000, d:13,co:36, lat:34.6800,lng:3.2500,  nw:false},
+{c:18, n:"Jijel",              a:"جيجل",             cl:"Jijel",              r:"Nord-Est",    s:2577,   sau:57000,  p:650000,  d:11,co:28, lat:36.8200,lng:5.7658,  nw:false},
+{c:19, n:"Sétif",              a:"سطيف",             cl:"Sétif",              r:"Nord-Est",    s:6504,   sau:620000, p:1510000, d:20,co:60, lat:36.1898,lng:5.4108,  nw:false},
+{c:20, n:"Saïda",              a:"سعيدة",            cl:"Saïda",              r:"Hauts-Pl.",   s:6764,   sau:280000, p:382246,  d:6, co:16, lat:34.8303,lng:0.1514,  nw:false},
+{c:21, n:"Skikda",             a:"سكيكدة",           cl:"Skikda",             r:"Nord-Est",    s:4026,   sau:148000, p:910000,  d:12,co:38, lat:36.8764,lng:6.9058,  nw:false},
+{c:22, n:"Sidi Bel Abbès",     a:"سيدي بلعباس",      cl:"Sidi Bel Abbès",     r:"Nord-Ouest",  s:9150,   sau:420000, p:648000,  d:8, co:52, lat:35.1897,lng:0.6311,  nw:false},
+{c:23, n:"Annaba",             a:"عنابة",            cl:"Annaba",             r:"Nord-Est",    s:1439,   sau:30000,  p:668000,  d:6, co:12, lat:36.9142,lng:7.7522,  nw:false},
+{c:24, n:"Guelma",             a:"قالمة",            cl:"Guelma",             r:"Nord-Est",    s:3686,   sau:200000, p:513000,  d:10,co:34, lat:36.4617,lng:7.4261,  nw:false},
+{c:25, n:"Constantine",        a:"قسنطينة",          cl:"Constantine",        r:"Nord-Est",    s:2187,   sau:76000,  p:980000,  d:7, co:12, lat:36.3650,lng:6.6147,  nw:false},
+{c:26, n:"Médéa",              a:"المدية",           cl:"Médéa",              r:"Nord",        s:8866,   sau:440000, p:875000,  d:19,co:64, lat:36.2675,lng:2.7533,  nw:false},
+{c:27, n:"Mostaganem",         a:"مستغانم",          cl:"Mostaganem",         r:"Nord-Ouest",  s:2269,   sau:210000, p:793000,  d:9, co:32, lat:35.9311,lng:0.0886,  nw:false},
+{c:28, n:"M'Sila",             a:"المسيلة",          cl:"M'Sila",             r:"Hauts-Pl.",   s:18175,  sau:620000, p:1098000, d:15,co:47, lat:35.7069,lng:4.5428,  nw:false},
+{c:29, n:"Mascara",            a:"معسكر",            cl:"Mascara",            r:"Nord-Ouest",  s:5941,   sau:380000, p:826000,  d:15,co:47, lat:35.3958,lng:0.1406,  nw:false},
+{c:30, n:"Ouargla",            a:"ورقلة",            cl:"Ouargla",            r:"Sud",         s:211980, sau:42000,  p:648000,  d:9, co:21, lat:31.9497,lng:5.3244,  nw:false},
+{c:31, n:"Oran",               a:"وهران",            cl:"Oran",               r:"Nord-Ouest",  s:2121,   sau:68000,  p:1611000, d:9, co:26, lat:35.6969,lng:0.6331,  nw:false},
+{c:32, n:"El Bayadh",          a:"البيض",            cl:"El Bayadh",          r:"Hauts-Pl.",   s:78870,  sau:180000, p:283000,  d:8, co:22, lat:33.6839,lng:1.0086,  nw:false},
+{c:33, n:"Illizi",             a:"إليزي",            cl:"Illizi",             r:"Grand Sud",   s:284618, sau:4000,   p:65000,   d:4, co:6,  lat:26.5078,lng:8.4742,  nw:false},
+{c:34, n:"Bordj Bou Arréridj", a:"برج بوعريريج",     cl:"Bordj Bou Arréridj", r:"Nord-Est",    s:4115,   sau:290000, p:682000,  d:10,co:34, lat:36.0700,lng:4.7619,  nw:false},
+{c:35, n:"Boumerdès",          a:"بومرداس",          cl:"Boumerdès",          r:"Nord",        s:1456,   sau:46000,  p:850000,  d:9, co:32, lat:36.7683,lng:3.4772,  nw:false},
+{c:36, n:"El Tarf",            a:"الطارف",           cl:"El Tarf",            r:"Nord-Est",    s:3339,   sau:132000, p:462000,  d:8, co:24, lat:36.7667,lng:8.3153,  nw:false},
+{c:37, n:"Tindouf",            a:"تندوف",            cl:"Tindouf",            r:"Grand Sud",   s:159000, sau:2000,   p:49149,   d:2, co:2,  lat:27.6739,lng:-8.1472, nw:false},
+{c:38, n:"Tissemsilt",         a:"تيسمسيلت",         cl:"Tissemsilt",         r:"Hauts-Pl.",   s:3152,   sau:168000, p:333000,  d:7, co:22, lat:35.6089,lng:1.8119,  nw:false},
+{c:39, n:"El Oued",            a:"الوادي",           cl:"El Oued",            r:"Sud-Est",     s:54573,  sau:82000,  p:761000,  d:12,co:30, lat:33.3683,lng:6.8631,  nw:false},
+{c:40, n:"Khenchela",          a:"خنشلة",            cl:"Khenchela",          r:"Nord-Est",    s:9811,   sau:310000, p:450000,  d:7, co:21, lat:35.4253,lng:7.1436,  nw:false},
+{c:41, n:"Souk Ahras",         a:"سوق أهراس",        cl:"Souk Ahras",         r:"Nord-Est",    s:4541,   sau:220000, p:534000,  d:10,co:26, lat:36.2861,lng:7.9519,  nw:false},
+{c:42, n:"Tipaza",             a:"تيبازة",           cl:"Tipaza",             r:"Nord",        s:1707,   sau:92000,  p:755000,  d:10,co:28, lat:36.5894,lng:2.4478,  nw:false},
+{c:43, n:"Mila",               a:"ميلة",             cl:"Mila",               r:"Nord-Est",    s:3374,   sau:230000, p:790000,  d:13,co:32, lat:36.4486,lng:6.2633,  nw:false},
+{c:44, n:"Aïn Defla",          a:"عين الدفلى",       cl:"Aïn Defla",          r:"Nord",        s:4897,   sau:302000, p:823000,  d:14,co:36, lat:36.2639,lng:1.9672,  nw:false},
+{c:45, n:"Naâma",              a:"النعامة",          cl:"Naâma",              r:"Hauts-Pl.",   s:29950,  sau:210000, p:210000,  d:6, co:12, lat:33.2678,lng:0.3139,  nw:false},
+{c:46, n:"Aïn Témouchent",     a:"عين تموشنت",       cl:"Aïn Témouchent",     r:"Nord-Ouest",  s:2379,   sau:128000, p:422000,  d:6, co:28, lat:35.2983,lng:-1.1406, nw:false},
+{c:47, n:"Ghardaïa",           a:"غرداية",           cl:"Ghardaïa",           r:"Sud",         s:86560,  sau:28000,  p:420000,  d:9, co:13, lat:32.4900,lng:3.6731,  nw:false},
+{c:48, n:"Relizane",           a:"غليزان",           cl:"Relizane",           r:"Nord-Ouest",  s:4870,   sau:300000, p:783000,  d:11,co:38, lat:35.7353,lng:0.5556,  nw:false},
+/* ── WILAYAS 2022 (49-58) ── */
+{c:49, n:"Timimoun",           a:"تيميمون",          cl:"Timimoun",           r:"Grand Sud",   s:49889,  sau:24000,  p:102000,  d:5, co:9,  lat:29.2639,lng:0.2317,  nw:false},
+{c:50, n:"Bordj Badji Mokhtar",a:"برج باجي مختار",   cl:"Bordj Badji Mokhtar",r:"Grand Sud",   s:109000, sau:3000,   p:62000,   d:2, co:5,  lat:21.3267,lng:0.9528,  nw:false},
+{c:51, n:"Ouled Djellal",      a:"أولاد جلال",       cl:"Ouled Djellal",      r:"Hauts-Pl.",   s:8986,   sau:98000,  p:204000,  d:3, co:7,  lat:34.4183,lng:5.0706,  nw:false},
+{c:52, n:"Béni Abbès",         a:"بني عباس",         cl:"Béni Abbès",         r:"Sud-Ouest",   s:105000, sau:12000,  p:98000,   d:4, co:8,  lat:30.1281,lng:-2.1625, nw:false},
+{c:53, n:"In Salah",           a:"عين صالح",         cl:"In Salah",           r:"Grand Sud",   s:118762, sau:6000,   p:84000,   d:3, co:6,  lat:27.1969,lng:2.4711,  nw:false},
+{c:54, n:"In Guezzam",         a:"عين قزام",         cl:"In Guezzam",         r:"Grand Sud",   s:96289,  sau:2000,   p:45000,   d:2, co:4,  lat:19.5675,lng:5.7644,  nw:false},
+{c:55, n:"Touggourt",          a:"تقرت",             cl:"Touggourt",          r:"Sud-Est",     s:8825,   sau:48000,  p:256000,  d:5, co:11, lat:33.1003,lng:6.0661,  nw:false},
+{c:56, n:"Djanet",             a:"جانت",             cl:"Djanet",             r:"Grand Sud",   s:87353,  sau:1500,   p:30000,   d:2, co:3,  lat:24.5553,lng:9.4856,  nw:false},
+{c:57, n:"El M'Ghair",         a:"المغير",           cl:"El M'Ghair",         r:"Sud-Est",     s:44483,  sau:38000,  p:156000,  d:4, co:8,  lat:33.9500,lng:5.9333,  nw:false},
+{c:58, n:"El Meniaa",          a:"المنيعة",          cl:"El Meniaa",          r:"Grand Sud",   s:76831,  sau:8000,   p:72000,   d:3, co:6,  lat:30.5844,lng:2.8797,  nw:false},
+/* ── 11 NOUVELLES WILAYAS 2025-2026 (loi 26-06) ── */
+{c:59, n:"Aflou",              a:"أفلو",             cl:"Aflou",              r:"Hauts-Pl.",   s:8000,   sau:85000,  p:180000,  d:4, co:10, lat:33.7792,lng:2.1019,  nw:true, mere:"Laghouat (03)"},
+{c:60, n:"El Abiodh Sidi Cheikh",a:"البيض سيدي الشيخ",cl:"El Abiodh Sidi Cheikh",r:"Hauts-Pl.",s:15000, sau:80000,  p:95000,   d:3, co:8,  lat:32.8958,lng:0.5333,  nw:true, mere:"El Bayadh (32)"},
+{c:61, n:"El Aricha",          a:"العريشة",          cl:"El Aricha",          r:"Nord-Ouest",  s:2500,   sau:65000,  p:80000,   d:3, co:7,  lat:34.2228,lng:-1.2625, nw:true, mere:"Tlemcen (13)"},
+{c:62, n:"El Kantara",         a:"القنطرة",          cl:"El Kantara",         r:"Sud-Est",     s:3500,   sau:50000,  p:90000,   d:3, co:8,  lat:35.2225,lng:5.7008,  nw:true, mere:"Biskra (07)"},
+{c:63, n:"Barika",             a:"بريكة",            cl:"Barika",             r:"Nord-Est",    s:3800,   sau:160000, p:220000,  d:4, co:12, lat:35.3836,lng:5.3694,  nw:true, mere:"Batna (05)"},
+{c:64, n:"Bou Saâda",          a:"بوسعادة",          cl:"Bou Saâda",          r:"Hauts-Pl.",   s:5200,   sau:130000, p:260000,  d:4, co:11, lat:35.2111,lng:4.1731,  nw:true, mere:"M'Sila (28)"},
+{c:65, n:"Bir El Ater",        a:"بئر العاتر",       cl:"Bir El Ater",        r:"Nord-Est",    s:4500,   sau:140000, p:175000,  d:3, co:9,  lat:34.7444,lng:7.9489,  nw:true, mere:"Tébessa (12)"},
+{c:66, n:"Ksar El Boukhari",   a:"قصر البخاري",      cl:"Ksar El Boukhari",   r:"Hauts-Pl.",   s:3000,   sau:120000, p:190000,  d:4, co:11, lat:35.8822,lng:2.7519,  nw:true, mere:"Médéa (26)"},
+{c:67, n:"Ksar Chellala",      a:"قصر الشلالة",      cl:"Ksar Chellala",      r:"Hauts-Pl.",   s:5000,   sau:200000, p:210000,  d:3, co:9,  lat:35.2158,lng:2.3333,  nw:true, mere:"Tiaret (14)"},
+{c:68, n:"Aïn Oussara",        a:"عين وسارة",        cl:"Aïn Oussara",        r:"Hauts-Pl.",   s:4200,   sau:165000, p:235000,  d:4, co:12, lat:35.4494,lng:2.9056,  nw:true, mere:"Djelfa (17)"},
+{c:69, n:"Messaad",            a:"مسعد",             cl:"Messaad",            r:"Hauts-Pl.",   s:8500,   sau:110000, p:145000,  d:3, co:8,  lat:34.1500,lng:3.4978,  nw:true, mere:"Djelfa (17)"},
+];
+
+const RCOLS={
+  "Nord":"#006233","Nord-Est":"#1A6A3A","Nord-Ouest":"#2A8A4A",
+  "Hauts-Pl.":"#B08010","Sud-Est":"#8B5E00","Sud":"#A06000",
+  "Sud-Ouest":"#8A3A00","Grand Sud":"#CC4400"
+};
+const REGIONS=[...new Set(WS.map(w=>w.r))];
+
+/* ── WALIS CONNUS (source : APS/Wikimonde — dernière mise à jour Nov. 2024) ── */
+const WALIS_NOM = {
+  1:'Ali Bouguerra',            2:'Brahim Ghmired',
+  3:'Foudil Douifi',            4:'Benabdallah Chaïb Eddour',
+  5:'Mohamed Benmalek',         6:'Kamel Eddine Karbouche',
+  7:'Lakhdar Sedas',            8:'Ahmed Benyoucef',
+  9:'Brahim Ouchane',           10:'Houria Aggoune',
+  11:'Mohamed Boudras',         12:'Ahmed Belhadad',
+  13:'Youcef Bechlaoui',        14:'Saïd Khalil',
+  15:'Aboubakr Esseddik Boucetta', 16:'Abdennour Rabehi',
+  17:'Djahid Mous',             18:'Ahmed Meguelati',
+  19:'Mustapha Limani',         20:'Amoumen Mermouri',
+  21:'Said Akhrouf',            22:'Kamel Hadji',
+  23:'Abdelkrim Lamouri',       24:'Samir Chibani',
+  25:'Abdelkhalek Sayouda',     26:'Djillali Doumi',
+  27:'Ahmed Boudouh',           28:'Nedjmeddine Tiar',
+  29:'Fouad Aissi',             30:'Abdelghani Filali',
+  31:'Samir Chibani',           32:'Noureddine Belaribi',
+  33:'Ahcene Khaldi',           34:'Kamel Nouicer',
+  35:'Fouzia Naama',            36:'Mohamed Meziane',
+  37:'Mustapha Daho',           38:'Fethi Bouzaid',
+  39:'Larbi Bahloul',           40:'Salim Harizi',
+  41:'Abdelkrim Zinai',         42:'Amine Benchaoulia',
+  43:'Fayçal Amrouche',         44:'Aïssa Aziz Bouras',
+  45:'Lounes Bouzegza',         46:'Mabrouk Ould Abdennebi',
+  47:'Abdellah Abi Nouar',      48:'Kamel Berkane',
+  49:'Rachid Haroune',          50:'Ali Moulay',
+  51:'Abderrahmane Dehimi',     52:'Ali Moulay',
+  53:'Djaafar Azouzi',          54:'Abdelmadjid Senoussi',
+  55:'Abdelkrim Benamara',      56:'Boualem Chellali',
+  57:'Laâredj Nahila',          58:'Mokhtar Benmalek',
+};
+
+/* ── INDICATIFS TÉLÉPHONIQUES PAR WILAYA ── */
+const TEL_IND = {
+  1:'049',2:'027',3:'029',4:'032',5:'033',6:'034',7:'033',8:'049',9:'025',10:'026',
+  11:'029',12:'037',13:'043',14:'046',15:'026',16:'021',17:'027',18:'034',19:'036',20:'048',
+  21:'038',22:'048',23:'038',24:'037',25:'031',26:'025',27:'045',28:'035',29:'045',30:'029',
+  31:'041',32:'049',33:'029',34:'035',35:'024',36:'038',37:'049',38:'046',39:'032',40:'032',
+  41:'037',42:'024',43:'031',44:'027',45:'049',46:'043',47:'029',48:'046',49:'049',50:'049',
+  51:'033',52:'049',53:'029',54:'029',55:'029',56:'029',57:'032',58:'029',
+  59:'029',60:'049',61:'043',62:'033',63:'033',64:'035',65:'037',66:'025',67:'046',68:'027',69:'027'
+};
+
+/* ── CONTACTS ── */
+function defC(code){
+  const nom = WALIS_NOM[code]||'';
+  return{
+    wali:{nom:nom, cabinet:'', tel:'', fax:'', gsm:'', email:'', adresse:''},
+    sg:  {nom:'',tel:'',fax:'',email:''},
+    dsa: {nom:'',tel:'',fax:'',gsm:'',email:'',site:'',adresse:''},
+    caw: {president:'',sg:'',tel:'',fax:'',email:'',adresse:''},
+    cwifs:{directeur:'',tel:'',fax:'',email:''},
+    ccls: {directeur:'',tel:'',fax:'',email:''},
+    itmas:{directeur:'',tel:'',fax:'',email:''},
+    onab: {responsable:'',tel:'',email:''},
+    cnma: {directeur:'',tel:'',fax:'',email:''},
+    institut:{type:'',directeur:'',tel:'',email:''},
+    banque:{agence:'',responsable:'',tel:'',email:''},
+    assoc:[],coops:[],inv:[],subdiv:[]
+  };
+}
+function gc(code){
+  try{
+    const s=localStorage.getItem('alg_'+code);
+    if(s){
+      const saved=JSON.parse(s);
+      const def=defC(code);
+      // Inject wali name if not yet saved
+      if(!saved.wali) saved.wali={};
+      if(!saved.wali.nom) saved.wali.nom = WALIS_NOM[code]||'';
+      return Object.assign(def,saved);
+    }
+  }catch(e){}
+  return defC(code);
+}
+function sc2(code,c){try{localStorage.setItem('alg_'+code,JSON.stringify(c));}catch(e){}}
+
+/* ── TOAST ── */
+let tt;
+function toast(m='✓ Enregistré'){
+  const e=document.getElementById('toast');
+  e.textContent=m;e.style.opacity='1';
+  clearTimeout(tt);tt=setTimeout(()=>{e.style.opacity='0';},1700);
+}
+
+/* ── FORMAT ── */
+function f(n){return Number(n).toLocaleString('fr-DZ');}
+
+/* ── FIELD ── */
+let sto={};
+function ef(val,id){
+  const emp=!val||val==='';
+  return`<input class="ef${emp?' emp':''}" id="${id}"
+    value="${(val||'').replace(/"/g,'&quot;')}"
+    placeholder="À compléter"
+    oninput="ds('${id}')"
+    onfocus="this.placeholder='';this.classList.remove('emp')"
+    onblur="if(!this.value.trim()){this.placeholder='À compléter';this.classList.add('emp')}">`;
+}
+function ds(id){clearTimeout(sto[id]);sto[id]=setTimeout(saveAll,500);}
+function saveAll(){
+  if(!cur)return;
+  const c=gc(cur);
+  ['wali','sg','dsa','caw','cwifs','ccls','itmas','onab','cnma','institut','banque'].forEach(sec=>{
+    if(!c[sec])return;
+    Object.keys(c[sec]).forEach(k=>{
+      const el=document.getElementById(`${sec}_${k}`);
+      if(el)c[sec][k]=el.value.trim();
+    });
+  });
+  sc2(cur,c);toast();
+  updateFill(cur);
+}
+
+/* ── SIDEBAR & FILTERS ── */
+let aR='',cur=null;
+function buildRf(){
+  document.getElementById('rf').innerHTML=
+    `<button class="rb on" onclick="fR('',this)">Toutes</button>`+
+    REGIONS.map(r=>`<button class="rb" onclick="fR('${r}',this)">${r}</button>`).join('');
+}
+function fR(r,btn){
+  aR=r;
+  document.querySelectorAll('.rb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  buildList(document.getElementById('srch').value);
+}
+function buildList(q=''){
+  const lq=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const fil=WS.filter(w=>{
+    const nm=(w.n+w.cl).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    return(!aR||w.r===aR)&&(nm.includes(lq)||String(w.c).padStart(2,'0').includes(lq));
+  });
+  document.getElementById('cb').textContent=fil.length;
+  const cl=document.getElementById('wl');
+  if(!fil.length){cl.innerHTML='<div class="nr">Aucun résultat</div>';return;}
+  cl.innerHTML=fil.map(w=>`
+    <div class="wi${cur===w.c?' act':''}${w.nw?' new69':''}" id="li-${w.c}" onclick="showW(${w.c})">
+      <div class="wc">${String(w.c).padStart(2,'0')}</div>
+      <div class="wif">
+        <div class="wn">${w.n}${w.nw?'<span style="font-size:.58rem;background:var(--gold2);color:var(--dark);border-radius:3px;padding:0 4px;margin-left:4px;vertical-align:middle">NEW</span>':''}</div>
+        <div class="wr">${w.r}${w.nw&&w.mere?' · ex '+w.mere:''}</div>
+      </div>
+      <div class="wp">${(w.p/1000).toFixed(0)}k</div>
+    </div>`).join('');
+}
+
+/* ── WELCOME GRID ── */
+function buildWG(){
+  const ts=WS.reduce((a,w)=>a+w.sau,0);
+  document.getElementById('wg').innerHTML=[
+    {v:'69',l:'Wilayas'},{v:'58+11',l:'dont 11 nouvelles'},
+    {v:'1 541',l:'Communes'},{v:'46,7 M',l:'Habitants'},
+    {v:(ts/1e6).toFixed(2)+'M ha',l:'SAU totale'},{v:'2 381 741',l:'km² superficie'}
+  ].map(s=>`<div class="ws"><div class="wsv">${s.v}</div><div class="wsl">${s.l}</div></div>`).join('');
+}
+
+/* ── MAPS ── */
+let wMap=null,nMap=null;
+function initWMap(lat,lng,nom){
+  setTimeout(()=>{
+    const el=document.getElementById('wmap');if(!el)return;
+    if(wMap){wMap.remove();wMap=null;}
+    wMap=L.map('wmap').setView([lat,lng],9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:18}).addTo(wMap);
+    L.marker([lat,lng],{icon:L.divIcon({
+      html:`<div style="background:var(--green);color:#fff;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)">${nom}</div>`,
+      iconAnchor:[32,10],className:''
+    })}).addTo(wMap);
+  },80);
+}
+function initNMap(){
+  if(nMap)return;
+  setTimeout(()=>{
+    nMap=L.map('nmap').setView([28,3],5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:18}).addTo(nMap);
+    WS.forEach(w=>{
+      const col=w.nw?'#1A3A6A':(RCOLS[w.r]||'#006233');
+      L.marker([w.lat,w.lng],{icon:L.divIcon({
+        html:`<div style="background:${col};color:#fff;padding:2px 5px;border-radius:3px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.35);cursor:pointer">${String(w.c).padStart(2,'0')}</div>`,
+        iconAnchor:[12,9],className:''
+      })}).addTo(nMap)
+        .bindTooltip(`<b>${w.n}</b><br>${f(w.p)} hab. | ${f(w.s)} km² | SAU: ${f(w.sau)} ha${w.nw?'<br><i>Nouvelle wilaya 2026</i>':''}`,{sticky:true})
+        .on('click',()=>{stab('w');setTimeout(()=>showW(w.c),200);});
+    });
+  },120);
+}
+
+/* ── TABS ── */
+function stab(t){
+  ['w','n','s'].forEach(x=>{
+    document.getElementById('tv-'+x).style.display='none';
+    document.getElementById('t-'+x).classList.remove('on');
+  });
+  document.getElementById('tv-'+t).style.display='block';
+  document.getElementById('t-'+t).classList.add('on');
+  if(t==='n')initNMap();
+  if(t==='s')buildStats();
+}
+
+/* ── STATS ── */
+function buildStats(){
+  const el=document.getElementById('sc');
+  const byR={};
+  WS.forEach(w=>{
+    if(!byR[w.r])byR[w.r]={n:0,p:0,sau:0,s:0,new:0};
+    byR[w.r].n++;byR[w.r].p+=w.p;byR[w.r].sau+=w.sau;byR[w.r].s+=w.s;
+    if(w.nw)byR[w.r].new++;
+  });
+  const t5p=[...WS].sort((a,b)=>b.p-a.p).slice(0,5);
+  const t5s=[...WS].sort((a,b)=>b.sau-a.sau).slice(0,5);
+  const t5k=[...WS].sort((a,b)=>b.s-a.s).slice(0,5);
+  const nw=WS.filter(w=>w.nw);
+  function top5(title,data,key,unit){
+    const mx=data[0][key];
+    return`<div class="sk"><div class="sh sg">${title}</div><div style="padding:10px">
+      ${data.map((w,i)=>`<div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:.77rem;margin-bottom:2px">
+          <span><b>${i+1}.</b> ${w.n}</span>
+          <span style="color:var(--green);font-weight:700">${f(w[key])} ${unit}</span>
+        </div>
+        <div class="pb"><div class="pf" style="width:${(w[key]/mx*100).toFixed(1)}%"></div></div>
+      </div>`).join('')}
+    </div></div>`;
+  }
+  el.innerHTML=`
+    <h2 style="font-family:'Amiri',serif;font-size:1.5rem;color:var(--green);margin-bottom:16px">📊 Statistiques — 69 Wilayas d'Algérie</h2>
+
+    <div class="sk" style="margin-bottom:16px">
+      <div class="sh sn">🆕 Les 11 nouvelles wilayas — Loi n°26-06 du 4 avril 2026</div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:580px">
+        <thead><tr style="background:#EEF4FF;font-size:.68rem;text-transform:uppercase;color:var(--navy)">
+          <th style="padding:7px 11px;text-align:left">N°</th>
+          <th style="padding:7px 11px;text-align:left">Wilaya</th>
+          <th style="padding:7px 11px">Wilaya mère</th>
+          <th style="padding:7px 11px">Région</th>
+          <th style="padding:7px 11px;text-align:right">SAU (ha)</th>
+          <th style="padding:7px 11px;text-align:right">Population est.</th>
+        </tr></thead>
+        <tbody>${nw.map((w,i)=>`<tr style="${i%2?'background:#F4F8FF':''}">
+          <td style="padding:6px 11px;font-weight:700;color:var(--navy)">${w.c}</td>
+          <td style="padding:6px 11px;font-weight:600">${w.n} (${w.a})</td>
+          <td style="padding:6px 11px;color:var(--muted)">${w.mere||'—'}</td>
+          <td style="padding:6px 11px">${w.r}</td>
+          <td style="padding:6px 11px;text-align:right">${f(w.sau)}</td>
+          <td style="padding:6px 11px;text-align:right">${f(w.p)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:16px">
+      ${top5('🏆 Top 5 Population',t5p,'p','hab.')}
+      ${top5('🌾 Top 5 SAU (ha)',t5s,'sau','ha')}
+      ${top5('📐 Top 5 Superficie',t5k,'s','km²')}
+    </div>
+
+    <div class="sk">
+      <div class="sh sgd">📍 Répartition par Région</div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.79rem;min-width:580px">
+        <thead><tr style="background:#EEF8EE;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">
+          <th style="padding:7px 11px;text-align:left">Région</th>
+          <th style="padding:7px 11px;text-align:center">Wilayas</th>
+          <th style="padding:7px 11px;text-align:center">dont NEW</th>
+          <th style="padding:7px 11px;text-align:right">Population</th>
+          <th style="padding:7px 11px;text-align:right">SAU (ha)</th>
+          <th style="padding:7px 11px;text-align:right">Superficie (km²)</th>
+        </tr></thead>
+        <tbody>${Object.entries(byR).map(([r,d],i)=>`<tr style="${i%2?'background:#F8FCF8':''}">
+          <td style="padding:6px 11px;font-weight:600">
+            <span style="display:inline-block;width:8px;height:8px;background:${RCOLS[r]||'#666'};border-radius:2px;margin-right:5px;vertical-align:middle"></span>${r}
+          </td>
+          <td style="padding:6px 11px;text-align:center">${d.n}</td>
+          <td style="padding:6px 11px;text-align:center;color:var(--navy);font-weight:600">${d.new||'—'}</td>
+          <td style="padding:6px 11px;text-align:right">${f(d.p)}</td>
+          <td style="padding:6px 11px;text-align:right">${f(d.sau)}</td>
+          <td style="padding:6px 11px;text-align:right">${f(d.s)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  WS.sort((a,b)=>a.c-b.c);
+}
+
+/* ── ARRAY SECTIONS ── */
+const ACONF={
+  assoc:{cols:['2fr','1.4fr','1fr','1.5fr'],labs:["Nom de l'association","Président","Téléphone","E-mail"],keys:['nom','president','tel','email'],tpl:{nom:'',president:'',tel:'',email:''}},
+  coops:{cols:['2fr','1.4fr','1fr','1.5fr'],labs:["Nom de la coopérative","Directeur","Téléphone","E-mail"],keys:['nom','directeur','tel','email'],tpl:{nom:'',directeur:'',tel:'',email:''}},
+  inv:  {cols:['2fr','1.4fr','1fr','1.5fr'],labs:["Nom / Raison sociale","Domaine d'activité","Téléphone","E-mail"],keys:['nom','domaine','tel','email'],tpl:{nom:'',domaine:'',tel:'',email:''}},
+  subdiv:{cols:['2fr','1.4fr','1fr','1.5fr'],labs:["Subdivision / Daïra","Chef de subdivision","Téléphone","E-mail"],keys:['nom','chef','tel','email'],tpl:{nom:'',chef:'',tel:'',email:''}}
+};
+function buildArr(arr,code,sec){
+  const A=ACONF[sec];
+  const g=A.cols.join(' ')+' 26px';
+  if(!arr||!arr.length)return`<div class="el">Aucun enregistrement — cliquez « + Ajouter »</div>`;
+  return`<div class="lh" style="grid-template-columns:${g}">${A.labs.map(l=>`<span>${l}</span>`).join('')}<span></span></div>`+
+    arr.map((row,i)=>`<div class="lr" style="grid-template-columns:${g}">
+      ${A.keys.map((k,j)=>`<input class="ef${!row[k]?' emp':''}"
+        value="${(row[k]||'').replace(/"/g,'&quot;')}"
+        placeholder="${A.labs[j]}"
+        oninput="saveArr(${code},'${sec}',${i},'${k}',this.value)"
+        onfocus="this.placeholder='';this.classList.remove('emp')"
+        onblur="if(!this.value.trim()){this.placeholder='${A.labs[j]}';this.classList.add('emp')}">`).join('')}
+      <button class="db" onclick="delRow(${code},'${sec}',${i})">✕</button>
+    </div>`).join('');
+}
+function saveArr(code,sec,idx,key,val){
+  const c=gc(code);if(c[sec]&&c[sec][idx])c[sec][idx][key]=val;sc2(code,c);toast();
+}
+function addRow(code,sec){
+  const c=gc(code);c[sec].push({...ACONF[sec].tpl});sc2(code,c);
+  document.getElementById('arr-'+sec).innerHTML=buildArr(c[sec],code,sec);
+  setTimeout(()=>{const ins=document.querySelectorAll(`#arr-${sec} input`);if(ins.length)ins[ins.length-4]?.focus();},60);
+  toast('➕ Ligne ajoutée');
+}
+function delRow(code,sec,idx){
+  const c=gc(code);c[sec].splice(idx,1);sc2(code,c);
+  document.getElementById('arr-'+sec).innerHTML=buildArr(c[sec],code,sec);
+  toast('🗑 Supprimé');
+}
+
+/* ── SHOW WILAYA ── */
+function showW(code){
+  cur=code;
+  const w=WS.find(x=>x.c===code);if(!w)return;
+  document.querySelectorAll('.wi').forEach(e=>e.classList.remove('act'));
+  const li=document.getElementById('li-'+code);
+  if(li){li.classList.add('act');li.scrollIntoView({block:'nearest'});}
+  document.getElementById('wlc').style.display='none';
+  const dc=document.getElementById('dc');
+  dc.style.display='block';
+  dc.innerHTML=buildDetail(w,gc(code));
+  initWMap(w.lat,w.lng,w.n);
+  updateFill(code);
+}
+
+/* ── TAUX DE REMPLISSAGE ── */
+function updateFill(code){
+  const c=gc(code);let tot=0,fil=0;
+  ['wali','sg','dsa','caw','cwifs','ccls','itmas','onab','cnma','institut','banque'].forEach(sec=>{
+    if(!c[sec])return;
+    Object.keys(c[sec]).forEach(k=>{tot++;if((c[sec][k]||'').trim())fil++;});
+  });
+  ['assoc','coops','inv','subdiv'].forEach(sec=>{if(c[sec]&&c[sec].length){tot++;fil++;}else tot++;});
+  const pct=tot?Math.round(fil/tot*100):0;
+  const bar=document.getElementById('fill-bar'),pc=document.getElementById('fill-pct');
+  if(bar){bar.style.width=pct+'%';bar.style.background=pct<34?'#CC8800':pct<67?'var(--gold)':'var(--green)';}
+  if(pc)pc.textContent=pct+' %';
+}
+
+/* ── BUILD DETAIL ── */
+function buildDetail(w,c){
+  const sp=w.s>0?((w.sau/(w.s*100))*100).toFixed(1):'—';
+  const den=w.s>0?(w.p/w.s).toFixed(2):'—';
+  function F(val,sec,key){return ef(val,`${sec}_${key}`);}
+  const isNew=w.nw;
+  return`
+  <div class="eb">
+    <button class="btn bg" onclick="window.print()">🖨 Imprimer</button>
+    <button class="btn bo" onclick="xCSV(${w.c})">📥 CSV</button>
+    <button class="btn bl" onclick="xCopy(${w.c})">📋 Contacts</button>
+    <button class="btn bn" onclick="xJSON(${w.c})">💾 JSON</button>
+    <button class="btn bg" onclick="xExcelAll()" title="Exporter les 69 wilayas">📊 Excel (tout)</button>
+    <button class="btn bl" onclick="clearW(${w.c})" title="Réinitialiser cette fiche">↺ Vider</button>
+  </div>
+
+  <div class="fillbar">
+    <div style="flex:1">
+      <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-bottom:3px">
+        <span>Taux de remplissage de la fiche</span><span id="fill-pct">0 %</span>
+      </div>
+      <div class="pb"><div class="pf" id="fill-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="tb${isNew?' new69':''}">
+    <div class="tc">${String(w.c).padStart(2,'0')}</div>
+    <div class="ttx">
+      <h1>Wilaya de ${w.n}${isNew?`<span class="badge-new">NOUVELLE 2026</span>`:''}</h1>
+      <div class="ttar">ولاية ${w.a}</div>
+      <div class="tsub">Chef-lieu : ${w.cl} &nbsp;·&nbsp; Région : ${w.r} &nbsp;·&nbsp; ${w.d} daïras &nbsp;·&nbsp; ${w.co} communes${isNew&&w.mere?` &nbsp;·&nbsp; Ex : ${w.mere}`:''}</div>
+    </div>
+  </div>
+
+  <div class="sr">
+    <div class="sc"><div class="sl">Superficie</div><div class="sv">${f(w.s)}</div><div class="su">km²</div></div>
+    <div class="sc"><div class="sl">SAU</div><div class="sv">${f(w.sau)}</div><div class="su">ha (${sp}%)</div></div>
+    <div class="sc"><div class="sl">Population</div><div class="sv">${f(w.p)}</div><div class="su">hab. (RGPH 2022 est.)</div></div>
+    <div class="sc"><div class="sl">Densité</div><div class="sv">${den}</div><div class="su">hab./km²</div></div>
+    <div class="sc"><div class="sl">Daïras</div><div class="sv">${w.d}</div></div>
+    <div class="sc"><div class="sl">Communes</div><div class="sv">${w.co}</div></div>
+    <div class="sc"><div class="sl">Indicatif tél.</div><div class="sv">${TEL_IND[w.c]||'—'}</div><div class="su">Préfixe local</div></div>
+    <div class="sc"><div class="sl">GPS Chef-lieu</div><div class="gp">${w.lat}°N ${w.lng}°E</div></div>
+  </div>
+
+  <div class="mr">
+    <div id="wmap"></div>
+    <div class="sk">
+      <div class="sh sg">🏛 Wali — Wilaya de ${w.n}</div>
+      <div style="padding:4px 12px;background:#F0F8F0;font-size:.68rem;color:var(--muted);border-bottom:1px solid var(--border)">
+        📌 Source : APS / Décrets présidentiels (dernière MAJ : nov. 2024) — vérifiez les dernières nominations
+      </div>
+      <table class="ct">
+        <tr><td>Nom du Wali</td><td>${F(c.wali.nom,'wali','nom')}</td></tr>
+        <tr><td>Tél. Cabinet</td><td>${F(c.wali.cabinet,'wali','cabinet')}</td></tr>
+        <tr><td>Tél. Direct</td><td>${F(c.wali.tel,'wali','tel')}</td></tr>
+        <tr><td>Fax Cabinet</td><td>${F(c.wali.fax,'wali','fax')}</td></tr>
+        <tr><td>GSM / Personnel</td><td>${F(c.wali.gsm,'wali','gsm')}</td></tr>
+        <tr><td>E-mail Cabinet</td><td>${F(c.wali.email,'wali','email')}</td></tr>
+        <tr><td>Adresse siège</td><td>${F(c.wali.adresse,'wali','adresse')}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="sk">
+    <div class="sh sg">🗃 Secrétariat Général de Wilaya</div>
+    <table class="ct">
+      <tr><td>Nom SG Wilaya</td><td>${F(c.sg.nom,'sg','nom')}</td></tr>
+      <tr><td>Téléphone</td><td>${F(c.sg.tel,'sg','tel')}</td></tr>
+      <tr><td>Fax</td><td>${F(c.sg.fax,'sg','fax')}</td></tr>
+      <tr><td>E-mail</td><td>${F(c.sg.email,'sg','email')}</td></tr>
+    </table>
+  </div>
+
+  <div class="sk">
+    <div class="sh sg">🌾 DSA — Direction des Services Agricoles</div>
+    <table class="ct">
+      <tr><td>Directeur DSA</td><td>${F(c.dsa.nom,'dsa','nom')}</td></tr>
+      <tr><td>Tél. Standard</td><td>${F(c.dsa.tel,'dsa','tel')}</td></tr>
+      <tr><td>Fax DSA</td><td>${F(c.dsa.fax,'dsa','fax')}</td></tr>
+      <tr><td>GSM Directeur</td><td>${F(c.dsa.gsm,'dsa','gsm')}</td></tr>
+      <tr><td>E-mail DSA</td><td>${F(c.dsa.email,'dsa','email')}</td></tr>
+      <tr><td>Site web</td><td>${F(c.dsa.site,'dsa','site')}</td></tr>
+      <tr><td>Adresse</td><td>${F(c.dsa.adresse,'dsa','adresse')}</td></tr>
+    </table>
+  </div>
+
+  <div class="sk">
+    <div class="sh sgd">🤝 CAW — Chambre d'Agriculture de Wilaya</div>
+    <table class="ct">
+      <tr><td>Président CAW</td><td>${F(c.caw.president,'caw','president')}</td></tr>
+      <tr><td>Secrétaire Général</td><td>${F(c.caw.sg,'caw','sg')}</td></tr>
+      <tr><td>Téléphone</td><td>${F(c.caw.tel,'caw','tel')}</td></tr>
+      <tr><td>Fax</td><td>${F(c.caw.fax,'caw','fax')}</td></tr>
+      <tr><td>E-mail CAW</td><td>${F(c.caw.email,'caw','email')}</td></tr>
+      <tr><td>Adresse</td><td>${F(c.caw.adresse,'caw','adresse')}</td></tr>
+    </table>
+  </div>
+
+  <div class="mr">
+    <div class="sk">
+      <div class="sh sn">🏦 CWIFS</div>
+      <table class="ct">
+        <tr><td>Directeur</td><td>${F(c.cwifs.directeur,'cwifs','directeur')}</td></tr>
+        <tr><td>Téléphone</td><td>${F(c.cwifs.tel,'cwifs','tel')}</td></tr>
+        <tr><td>Fax</td><td>${F(c.cwifs.fax,'cwifs','fax')}</td></tr>
+        <tr><td>E-mail</td><td>${F(c.cwifs.email,'cwifs','email')}</td></tr>
+      </table>
+    </div>
+    <div class="sk">
+      <div class="sh sn">🌾 CCLS — Coopérative Céréales & Légumes Secs</div>
+      <table class="ct">
+        <tr><td>Directeur CCLS</td><td>${F(c.ccls.directeur,'ccls','directeur')}</td></tr>
+        <tr><td>Téléphone</td><td>${F(c.ccls.tel,'ccls','tel')}</td></tr>
+        <tr><td>Fax</td><td>${F(c.ccls.fax,'ccls','fax')}</td></tr>
+        <tr><td>E-mail</td><td>${F(c.ccls.email,'ccls','email')}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="sk">
+      <div class="sh st">🔬 ITMAS / Institut Technique Agricole</div>
+      <table class="ct">
+        <tr><td>Directeur</td><td>${F(c.itmas.directeur,'itmas','directeur')}</td></tr>
+        <tr><td>Téléphone</td><td>${F(c.itmas.tel,'itmas','tel')}</td></tr>
+        <tr><td>Fax</td><td>${F(c.itmas.fax,'itmas','fax')}</td></tr>
+        <tr><td>E-mail</td><td>${F(c.itmas.email,'itmas','email')}</td></tr>
+      </table>
+    </div>
+    <div class="sk">
+      <div class="sh st">🌿 ONAB — Office National Aliments Bétail</div>
+      <table class="ct">
+        <tr><td>Responsable local</td><td>${F(c.onab.responsable,'onab','responsable')}</td></tr>
+        <tr><td>Téléphone</td><td>${F(c.onab.tel,'onab','tel')}</td></tr>
+        <tr><td>E-mail</td><td>${F(c.onab.email,'onab','email')}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="sk">
+      <div class="sh st">🛡 CNMA — Mutualité Agricole (assurance)</div>
+      <table class="ct">
+        <tr><td>Directeur CNMA</td><td>${F(c.cnma.directeur,'cnma','directeur')}</td></tr>
+        <tr><td>Téléphone</td><td>${F(c.cnma.tel,'cnma','tel')}</td></tr>
+        <tr><td>Fax</td><td>${F(c.cnma.fax,'cnma','fax')}</td></tr>
+        <tr><td>E-mail</td><td>${F(c.cnma.email,'cnma','email')}</td></tr>
+      </table>
+    </div>
+    <div class="sk">
+      <div class="sh sr2">🔬 Institut technique (ITGC / INRAA / ITDAS / ITAFV…)</div>
+      <table class="ct">
+        <tr><td>Type d'institut</td><td>${F(c.institut.type,'institut','type')}</td></tr>
+        <tr><td>Directeur / Resp.</td><td>${F(c.institut.directeur,'institut','directeur')}</td></tr>
+        <tr><td>Téléphone</td><td>${F(c.institut.tel,'institut','tel')}</td></tr>
+        <tr><td>E-mail</td><td>${F(c.institut.email,'institut','email')}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="sk">
+    <div class="sh sgd">🏦 BADR / BNA — Banque & financement agricole</div>
+    <table class="ct">
+      <tr><td>Agence / Direction</td><td>${F(c.banque.agence,'banque','agence')}</td></tr>
+      <tr><td>Responsable</td><td>${F(c.banque.responsable,'banque','responsable')}</td></tr>
+      <tr><td>Téléphone</td><td>${F(c.banque.tel,'banque','tel')}</td></tr>
+      <tr><td>E-mail</td><td>${F(c.banque.email,'banque','email')}</td></tr>
+    </table>
+  </div>
+
+  <div class="sk">
+    <div class="sh st">🗺 Subdivisions Agricoles (Daïras)</div>
+    <div id="arr-subdiv">${buildArr(c.subdiv,w.c,'subdiv')}</div>
+    <button class="ab" onclick="addRow(${w.c},'subdiv')">＋ Ajouter une subdivision</button>
+  </div>
+
+  <div class="sk">
+    <div class="sh sg">🌱 Associations Agricoles</div>
+    <div id="arr-assoc">${buildArr(c.assoc,w.c,'assoc')}</div>
+    <button class="ab" onclick="addRow(${w.c},'assoc')">＋ Ajouter une association</button>
+  </div>
+
+  <div class="sk">
+    <div class="sh sg">🚜 Coopératives Agricoles</div>
+    <div id="arr-coops">${buildArr(c.coops,w.c,'coops')}</div>
+    <button class="ab" onclick="addRow(${w.c},'coops')">＋ Ajouter une coopérative</button>
+  </div>
+
+  <div class="sk">
+    <div class="sh sgd">💼 Investisseurs — Domaine Agricole</div>
+    <div id="arr-inv">${buildArr(c.inv,w.c,'inv')}</div>
+    <button class="ab" onclick="addRow(${w.c},'inv')">＋ Ajouter un investisseur</button>
+  </div>
+
+  <div class="sk">
+    <div class="sh sr2">📝 Notes & Remarques</div>
+    <div style="padding:10px">
+      <textarea style="width:100%;min-height:80px;font-family:'Cairo',sans-serif;font-size:.78rem;border:1px dashed var(--border);border-radius:5px;padding:8px;resize:vertical;outline:none;color:var(--text);background:#fff"
+        placeholder="Notes libres : projets, observations, contacts informels..."
+        oninput="sN(${w.c},this.value)">${lN(w.c)}</textarea>
+    </div>
+  </div>`;
+}
+
+/* ── NOTES ── */
+function sN(c,v){try{localStorage.setItem('aln_'+c,v);}catch(e){}toast();}
+function lN(c){try{return localStorage.getItem('aln_'+c)||'';}catch(e){return '';}}
+
+/* ── EXPORTS ── */
+function xCSV(code){
+  const w=WS.find(x=>x.c===code),c=gc(code);
+  const rows=[
+    ['Wilaya','Code','Chef-lieu','Région','Sup km²','SAU ha','Population','Daïras','Communes','Nouvelle 2026'],
+    [w.n,w.c,w.cl,w.r,w.s,w.sau,w.p,w.d,w.co,w.nw?'Oui':'Non'],[''],
+    ['=== WALI ==='],['Nom',c.wali.nom],['Cabinet',c.wali.cabinet],['Tél',c.wali.tel],['Fax',c.wali.fax],['GSM',c.wali.gsm],['Email',c.wali.email],['Adresse',c.wali.adresse],[''],
+    ['=== SG WILAYA ==='],['Nom',c.sg.nom],['Tél',c.sg.tel],['Fax',c.sg.fax],['Email',c.sg.email],[''],
+    ['=== DSA ==='],['Directeur',c.dsa.nom],['Tél',c.dsa.tel],['Fax',c.dsa.fax],['GSM',c.dsa.gsm],['Email',c.dsa.email],[''],
+    ['=== CAW ==='],['Président',c.caw.president],['SG',c.caw.sg],['Tél',c.caw.tel],['Fax',c.caw.fax],['Email',c.caw.email],[''],
+    ['=== CWIFS ==='],['Directeur',c.cwifs.directeur],['Tél',c.cwifs.tel],['Email',c.cwifs.email],[''],
+    ['=== CCLS ==='],['Directeur',c.ccls.directeur],['Tél',c.ccls.tel],['Email',c.ccls.email],[''],
+    ['=== ITMAS ==='],['Directeur',c.itmas.directeur],['Tél',c.itmas.tel],['Email',c.itmas.email],[''],
+    ['=== ONAB ==='],['Responsable',c.onab.responsable],['Tél',c.onab.tel],['Email',c.onab.email],[''],
+    ['=== CNMA ==='],['Directeur',c.cnma.directeur],['Tél',c.cnma.tel],['Fax',c.cnma.fax],['Email',c.cnma.email],[''],
+    ['=== INSTITUT TECHNIQUE ==='],['Type',c.institut.type],['Directeur',c.institut.directeur],['Tél',c.institut.tel],['Email',c.institut.email],[''],
+    ['=== BANQUE AGRICOLE ==='],['Agence',c.banque.agence],['Responsable',c.banque.responsable],['Tél',c.banque.tel],['Email',c.banque.email],[''],
+    ['=== ASSOCIATIONS ==='],['Nom','Président','Tél','Email'],
+    ...c.assoc.map(x=>[x.nom,x.president,x.tel,x.email]),[''],
+    ['=== COOPÉRATIVES ==='],['Nom','Directeur','Tél','Email'],
+    ...c.coops.map(x=>[x.nom,x.directeur,x.tel,x.email]),[''],
+    ['=== SUBDIVISIONS AGRICOLES ==='],['Subdivision','Chef','Tél','Email'],
+    ...c.subdiv.map(x=>[x.nom,x.chef,x.tel,x.email]),[''],
+    ['=== INVESTISSEURS ==='],['Nom','Domaine','Tél','Email'],
+    ...c.inv.map(x=>[x.nom,x.domaine,x.tel,x.email]),[''],
+    ['=== NOTES ==='],['',lN(code)]
+  ];
+  const csv=rows.map(r=>r.map(v=>`"${(v||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`w${String(w.c).padStart(2,'0')}_${w.n.replace(/[\s']/g,'_')}.csv`;
+  a.click();toast('📥 CSV exporté');
+}
+function xJSON(code){
+  const w=WS.find(x=>x.c===code),c=gc(code);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({wilaya:w,contacts:c,notes:lN(code),export:new Date().toISOString()},null,2)],{type:'application/json'}));
+  a.download=`w${String(w.c).padStart(2,'0')}_${w.n.replace(/[\s']/g,'_')}.json`;
+  a.click();toast('💾 JSON exporté');
+}
+function xCopy(code){
+  const w=WS.find(x=>x.c===code),c=gc(code);
+  const t=`WILAYA ${String(w.c).padStart(2,'0')} — ${w.n.toUpperCase()} (${w.cl})\n${'═'.repeat(38)}\n`+
+    `Wali     : ${c.wali.nom||'—'}\n  Tél    : ${c.wali.tel||'—'} | Fax: ${c.wali.fax||'—'} | Email: ${c.wali.email||'—'}\n\n`+
+    `DSA      : ${c.dsa.nom||'—'}\n  Tél    : ${c.dsa.tel||'—'} | Email: ${c.dsa.email||'—'}\n\n`+
+    `CAW Prés.: ${c.caw.president||'—'}\n  Tél    : ${c.caw.tel||'—'} | Email: ${c.caw.email||'—'}\n\n`+
+    `CWIFS    : ${c.cwifs.directeur||'—'} | Tél: ${c.cwifs.tel||'—'}\n`+
+    `CCLS     : ${c.ccls.directeur||'—'} | Tél: ${c.ccls.tel||'—'}`;
+  navigator.clipboard.writeText(t).then(()=>toast('📋 Copié !'));
+}
+
+/* ── RÉINITIALISER UNE FICHE ── */
+function clearW(code){
+  if(!confirm('Vider toutes les données saisies de cette wilaya ? (le nom du wali pré-rempli sera conservé)'))return;
+  try{localStorage.removeItem('alg_'+code);localStorage.removeItem('aln_'+code);}catch(e){}
+  showW(code);toast('↺ Fiche réinitialisée');
+}
+
+/* ── EXPORT EXCEL GLOBAL (69 wilayas) ── */
+function xExcelAll(){
+  if(typeof XLSX==='undefined'){toast('⏳ Module Excel en chargement…');return;}
+  const head=['Code','Wilaya','Arabe','Chef-lieu','Région','Indicatif','Nouvelle 2026','Ex-wilaya',
+    'Wali','Tél Cabinet','Tél Direct Wali','Fax Cabinet','GSM Wali','Email Cabinet','Adresse siège',
+    'SG Wilaya','Tél SG','Fax SG','Email SG',
+    'Directeur DSA','Tél DSA','Fax DSA','GSM DSA','Email DSA','Site DSA','Adresse DSA',
+    'Président CAW','SG CAW','Tél CAW','Fax CAW','Email CAW','Adresse CAW',
+    'Dir CCLS','Tél CCLS','Fax CCLS','Email CCLS',
+    'Dir CWIFS','Tél CWIFS','Fax CWIFS','Email CWIFS',
+    'Resp ONAB','Tél ONAB','Email ONAB',
+    'Dir CNMA','Tél CNMA','Fax CNMA','Email CNMA',
+    'Type Institut','Dir Institut','Tél Institut','Email Institut',
+    'Agence Banque','Resp Banque','Tél Banque','Email Banque',
+    'Nb Associations','Nb Coopératives','Nb Investisseurs','Nb Subdivisions','Notes'];
+  const rows=[head];
+  WS.forEach(w=>{
+    const c=gc(w.c);
+    rows.push([
+      String(w.c).padStart(2,'0'),w.n,w.a,w.cl,w.r,TEL_IND[w.c]||'',w.nw?'Oui':'',w.nw?(w.mere||''):'',
+      c.wali.nom,c.wali.cabinet,c.wali.tel,c.wali.fax,c.wali.gsm,c.wali.email,c.wali.adresse,
+      c.sg.nom,c.sg.tel,c.sg.fax,c.sg.email,
+      c.dsa.nom,c.dsa.tel,c.dsa.fax,c.dsa.gsm,c.dsa.email,c.dsa.site,c.dsa.adresse,
+      c.caw.president,c.caw.sg,c.caw.tel,c.caw.fax,c.caw.email,c.caw.adresse,
+      c.ccls.directeur,c.ccls.tel,c.ccls.fax,c.ccls.email,
+      c.cwifs.directeur,c.cwifs.tel,c.cwifs.fax,c.cwifs.email,
+      c.onab.responsable,c.onab.tel,c.onab.email,
+      c.cnma.directeur,c.cnma.tel,c.cnma.fax,c.cnma.email,
+      c.institut.type,c.institut.directeur,c.institut.tel,c.institut.email,
+      c.banque.agence,c.banque.responsable,c.banque.tel,c.banque.email,
+      c.assoc.length,c.coops.length,c.inv.length,c.subdiv.length,lN(w.c)
+    ]);
+  });
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=head.map((h,i)=>({wch:i<2?18:i===14||i===58?28:14}));
+  ws['!freeze']={xSplit:2,ySplit:1};
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Annuaire 69 Wilayas');
+  XLSX.writeFile(wb,'Annuaire_Institutions_Agricoles_69_Wilayas.xlsx');
+  toast('📊 Excel exporté (69 wilayas)');
+}
+
+/* ── INIT ── */
+document.getElementById('srch').addEventListener('input',function(){buildList(this.value);});
+buildRf();buildList();buildWG();
+</script>
+</body>
+</html>
